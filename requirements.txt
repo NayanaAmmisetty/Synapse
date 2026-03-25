@@ -1,0 +1,2 @@
+flask>=2.3.0
+# No additional NLP libraries required — Synapse uses a built-in NLP engine

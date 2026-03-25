@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — Synapse</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-page">
+  <div class="auth-bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <button class="theme-toggle-auth" id="themeToggle" title="Toggle theme">🌙</button>
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="3" fill="white"/>
+          <circle cx="4" cy="4" r="2" fill="white" opacity=".8"/>
+          <circle cx="20" cy="20" r="2" fill="white" opacity=".8"/>
+          <line x1="12" y1="12" x2="4" y2="4" stroke="white" stroke-width="1.5"/>
+          <line x1="12" y1="12" x2="20" y2="20" stroke="white" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="auth-logo-text">
+        <span class="auth-logo-name" style="font-family:Syne,sans-serif;font-weight:700;display:block">Synapse</span>
+        <span class="auth-logo-tag" style="font-size:0.68rem;color:var(--text-muted);letter-spacing:.04em">Knowledge Graph AI</span>
+      </div>
+    </div>
+
+    <h1 class="auth-title">Create account</h1>
+    <p class="auth-subtitle">Start building your personal knowledge graph</p>
+
+    <div class="alert-msg alert-error" id="errorMsg"></div>
+    <div class="alert-msg alert-success" id="successMsg"></div>
+
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input type="text" class="form-control" id="username" placeholder="choose_a_username" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email address</label>
+      <input type="email" class="form-control" id="email" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password <span style="color:var(--text-muted);font-weight:400">(min 6 chars)</span></label>
+      <input type="password" class="form-control" id="password" placeholder="••••••••" autocomplete="new-password">
+    </div>
+
+    <button class="btn-primary-main" id="registerBtn">Create Account</button>
+
+    <div class="auth-footer">
+      Already have an account? <a href="/login">Sign in →</a>
+    </div>
+  </div>
+
+  <script>
+    const saved = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', saved);
+    document.getElementById('themeToggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      document.getElementById('themeToggle').textContent = next === 'dark' ? '☀️' : '🌙';
+    });
+
+    function showMsg(id, msg) {
+      ['errorMsg','successMsg'].forEach(i => { document.getElementById(i).style.display='none'; });
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    async function register() {
+      const username = document.getElementById('username').value.trim();
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      if (!username || !email || !password) { showMsg('errorMsg','Please fill in all fields.'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showMsg('errorMsg','Please enter a valid email.'); return; }
+      const btn = document.getElementById('registerBtn');
+      btn.textContent = 'Creating account…';
+      btn.disabled = true;
+      try {
+        const res  = await fetch('/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password })
+        });
+        const data = await res.json();
+        if (data.success) { showMsg('successMsg','Account created! Redirecting…'); setTimeout(() => window.location.href='/dashboard', 900); }
+        else { showMsg('errorMsg', data.message || 'Registration failed'); }
+      } catch(e) { showMsg('errorMsg','Network error. Please try again.'); }
+      finally { btn.textContent = 'Create Account'; btn.disabled = false; }
+    }
+
+    document.getElementById('registerBtn').addEventListener('click', register);
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') register(); });
+  </script>
+</body>
+</html>

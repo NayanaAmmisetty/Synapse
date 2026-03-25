@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Synapse</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-page">
+  <div class="auth-bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <button class="theme-toggle-auth" id="themeToggle" title="Toggle theme">🌙</button>
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="3" fill="white"/>
+          <circle cx="4" cy="4" r="2" fill="white" opacity=".8"/>
+          <circle cx="20" cy="20" r="2" fill="white" opacity=".8"/>
+          <line x1="12" y1="12" x2="4" y2="4" stroke="white" stroke-width="1.5"/>
+          <line x1="12" y1="12" x2="20" y2="20" stroke="white" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="auth-logo-text">
+        <span class="auth-logo-name" style="font-family:Syne,sans-serif;font-weight:700;display:block">Synapse</span>
+        <span class="auth-logo-tag" style="font-size:0.68rem;color:var(--text-muted);letter-spacing:.04em">Knowledge Graph AI</span>
+      </div>
+    </div>
+
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to access your knowledge graphs</p>
+
+    <div class="alert-msg alert-error" id="errorMsg"></div>
+
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input type="text" class="form-control" id="username" placeholder="your_username" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" class="form-control" id="password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+
+    <button class="btn-primary-main" id="loginBtn">Sign In</button>
+
+    <div class="auth-footer">
+      Don't have an account? <a href="/register">Create one →</a>
+    </div>
+  </div>
+
+  <script>
+    // Theme init
+    const saved = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', saved);
+    document.getElementById('themeToggle').textContent = saved === 'dark' ? '☀️' : '🌙';
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      document.getElementById('themeToggle').textContent = next === 'dark' ? '☀️' : '🌙';
+    });
+
+    function showError(msg) {
+      const el = document.getElementById('errorMsg');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    async function login() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      document.getElementById('errorMsg').style.display = 'none';
+      if (!username || !password) { showError('Please fill in all fields.'); return; }
+      const btn = document.getElementById('loginBtn');
+      btn.textContent = 'Signing in…';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (data.success) { window.location.href = '/dashboard'; }
+        else { showError(data.message || 'Login failed'); }
+      } catch(e) { showError('Network error. Please try again.'); }
+      finally { btn.textContent = 'Sign In'; btn.disabled = false; }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', login);
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  </script>
+</body>
+</html>
